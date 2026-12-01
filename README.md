@@ -43,12 +43,23 @@ The seed and every derived key live in natrium's **gossamer** memory, which the 
 
 ## Use
 
+wax is a library; it has no command of its own.
+
 ```lisp
 (asdf:load-system :wax)
-(asdf:test-system :wax)     ; BIP-39 / BIP-32 / NIP-06 vectors, heap-residue check
 ```
 
-Depends on natrium, secp256k1-fast and json-simple.
+Depends on natrium, secp256k1-fast and json-simple. Sibling checkouts beside this one,
+as in the workspace or CI, are found by `bin/test`.
+
+## Tests
+
+```sh
+bin/test    # BIP-39 / BIP-32 / NIP-06 vectors, heap-residue check; offline, a few seconds
+```
+
+`bin/test` is a Lisp file that runs on `$LISP` (default `sbcl`): `LISP=modus bin/test`.
+In a running image, `(asdf:test-system :wax)` is the same suite.
 
 ## License
 

@@ -10,13 +10,20 @@ jobs:
       matrix:
         runner: [ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
+    # A hang is a failure, not a 6-hour run.
+    timeout-minutes: 15
+    # The Lisp every step and every bin/ command runs on.
+    env:
+      LISP: sbcl
     steps:
       - uses: actions/checkout@v4
         with:
           path: wax
 
-      # The transitive set of sibling repos.  When it goes stale the failure is
-      # "Component X not found".
+      # wax is one repo in a workspace of them, and the suite looks for siblings
+      # beside it.  The list is the TRANSITIVE set — when it goes stale the failure is
+      # "Component X not found", which reads like a broken build rather than a missing
+      # line here.
       - name: Sibling checkouts
         run: |
           for repo in natrium secp256k1-fast json-simple; do
@@ -26,10 +33,12 @@ jobs:
       - name: Install SBCL
         run: sudo apt-get update -qq && sudo apt-get install -y -qq sbcl
 
+      # NO QUICKLISP STEP: every dependency in the .asd files, followed through the
+      # siblings', is an org repo above or an SBCL contrib.  If a third-party library
+      # ever joins the list, add cl-nostr's retried Quicklisp step back here; the
+      # failure otherwise is "Component X not found".
+      #
+      # wax is a library with no command of its own, so bin/test is the whole gate.
       - name: Tests
-        run: |
-          sbcl --non-interactive --no-userinit \
-               --eval '(require :asdf)' \
-               --eval '(dolist (d (list "natrium/" "secp256k1-fast/" "json-simple/" "wax/"))
-                         (push (merge-pathnames d (uiop:getcwd)) asdf:*central-registry*))' \
-               --eval '(asdf:test-system :wax)'
+        working-directory: wax
+        run: bin/test
